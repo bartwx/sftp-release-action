@@ -14,12 +14,20 @@ def upload_source(local_path, remote_path, host, port, user, password):
     
     with SCPClient(ssh.get_transport()) as scp:
         scp.put(package, os.path.join(remote_path, package))
-        stdin, stdout, stderr = ssh.exec_command(f"cd {remote_path} && tar -xzf {package}")
-        stdout.channel.recv_exit_status()  # Wait for the command to complete
 
-        print("stderr: ", stderr.read().decode())
+    _, stdout, stderr = ssh.exec_command(
+        f"find {remote_path} -mindepth 1 ! -name '{package}' -exec rm -rf {{}} +"
+    )
+    stdout.channel.recv_exit_status()
 
-        ssh.exec_command(f"rm {os.path.join(remote_path, package)}")
+    print("stderr: ", stderr.read().decode())
+
+    _, stdout, stderr = ssh.exec_command(f"cd {remote_path} && tar -xzf {package}")
+    stdout.channel.recv_exit_status()
+
+    print("stderr: ", stderr.read().decode())
+
+    ssh.exec_command(f"rm {os.path.join(remote_path, package)}")
     
     print("All files uploaded successfully.")
     
